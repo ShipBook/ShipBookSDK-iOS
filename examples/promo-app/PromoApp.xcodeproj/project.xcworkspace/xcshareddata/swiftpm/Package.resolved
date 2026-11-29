@@ -1,0 +1,15 @@
+{
+  "originHash" : "0828dce715fc3d760dade712ef6d08f46026b8bf2f06060534d6af35b2cdff24",
+  "pins" : [
+    {
+      "identity" : "shipbooksdk-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ShipBook/ShipBookSDK-iOS.git",
+      "state" : {
+        "revision" : "cf6285219fadf584c030c9f2beaac7dd7c6af946",
+        "version" : "3.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
