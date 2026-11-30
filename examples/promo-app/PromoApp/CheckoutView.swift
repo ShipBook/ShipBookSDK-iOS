@@ -22,13 +22,8 @@ final class CheckoutModel: ObservableObject {
       return
     }
     message = "Code applied"
-    guard let percent = DiscountParser(locale: .current).percent(from: raw) else {
-      log.w("Promo \(code): discount \"\(raw)\" could not be parsed, locale=\(Locale.current.identifier) decimalSeparator=\(Locale.current.decimalSeparator ?? "?"). No discount applied.")
-      discountPercent = 0
-      return
-    }
-    discountPercent = percent
-    log.i("Promo \(code) applied: \(percent)% off, total=\(total)")
+    discountPercent = DiscountParser(locale: .current).percent(from: raw) ?? 0
+    log.i("Promo \(code) applied: discount=\"\(raw)\" percent=\(discountPercent) total=\(total) locale=\(Locale.current.identifier)")
   }
 
   func placeOrder() {
