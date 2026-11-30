@@ -224,6 +224,35 @@ class TestAppenderTests: XCTestCase {
     waitForExpectations(timeout: 1, handler: nil)
   }
 
+  func testFileNameIsModuleRelative() {
+    let log = Log("TestTag")
+    log.e("instance logger")
+    Log.e("static logger")
+
+    let exp = expectation(description: "file-id")
+    DispatchQueue.shipBook.async {
+      XCTAssertEqual(self.testAppender.messages.count, 2)
+      for msg in self.testAppender.messages {
+        XCTAssertFalse(msg.file.hasPrefix("/"), "fileName leaks the build path: \(msg.file)")
+        XCTAssertEqual(msg.file, "ShipBookSDKTests/TestAppenderTests.swift")
+      }
+      exp.fulfill()
+    }
+    waitForExpectations(timeout: 1, handler: nil)
+  }
+
+  func testStaticLoggerTagIsFileNameWithoutExtension() {
+    Log.i("default tag")
+
+    let exp = expectation(description: "static-tag")
+    DispatchQueue.shipBook.async {
+      XCTAssertEqual(self.testAppender.messages.count, 1)
+      XCTAssertEqual(self.testAppender.messages[0].tag, "xctest.TestAppenderTests")
+      exp.fulfill()
+    }
+    waitForExpectations(timeout: 1, handler: nil)
+  }
+
   func testCallStackSeverity() {
     LogManager.shared.clear()
     let exp1 = expectation(description: "setup-callstack")
