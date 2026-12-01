@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Logs no longer send the full path of the source file on the build machine (such as `/Users/<you>/Projects/MyApp/MyApp/CheckoutView.swift`), which showed the developer's user name and folder layout. They now send `MyApp/CheckoutView.swift`. The Console, Loglytics groups and alerts use only the file name, so they don't change.
+
 ## [3.0.0]
 Upgrade to get an SDK that follows the Shipbook server: it stops sending when the server refuses your app or is busy, and calling `ShipBook.start` again costs nothing.
 
