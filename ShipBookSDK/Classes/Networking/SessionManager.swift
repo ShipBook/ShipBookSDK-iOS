@@ -226,6 +226,7 @@ class SessionManager {
       EventManager.shared.enableApp()
     }
     LogManager.shared.config(config)
+    VitalManager.shared.config(chosen: config.monitoring?.chosen)
   }
   
   private func innerLogin() {
@@ -252,6 +253,7 @@ class SessionManager {
             self.loginCompletion?(login.sessionUrl)
 
             LogManager.shared.config(login.config)
+            VitalManager.shared.config(chosen: login.config.monitoring?.chosen)
             NotificationCenter.default.post(name: NotificationName.Connected, object: self)
 
             // saving the config. need to do an hack because there is no way to encode String:any with encode

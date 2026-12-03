@@ -114,6 +114,32 @@ class AppenderTests: XCTestCase {
     XCTAssertEqual(sessionLogData2.logs, logs2)
   }
 
+  func testCloudAppenderSavesVitalEventsWithTheLogThatFlushesThem() throws {
+    let cloudAppender = SBCloudAppender(name: "cloud", config: ["maxTime": 3600, "flushSeverity": "Warning"])
+    try? FileManager.default.removeItem(at: cloudAppender.fileURL)
+    SessionManager.shared.token = "testing"
+
+    cloudAppender.push(log: VitalEvent(name: .coldStart, value: 812))
+    cloudAppender.push(log: VitalEvent(name: .frames, value: 1800, slow: 30, frozen: 2))
+    DispatchQueue.shipBook.sync {}
+    XCTAssertFalse(FileManager.default.fileExists(atPath: cloudAppender.fileURL.path), "events wait for a log that flushes")
+    cloudAppender.push(log: Message(message: "flushes", severity: .Error, tag: "test", function: #function, file: #file, line: #line))
+    DispatchQueue.shipBook.sync {}
+
+    let logs = try cloudAppender.loadFromFile(url: cloudAppender.fileURL)[0].logs
+    try? FileManager.default.removeItem(at: cloudAppender.fileURL)
+    XCTAssertEqual(logs.map { $0.type }, ["vitalEvent", "vitalEvent", "message"])
+    let start = try XCTUnwrap(logs[0] as? VitalEvent)
+    XCTAssertEqual(start.name, .coldStart)
+    XCTAssertEqual(start.value, 812)
+    XCTAssertNil(start.slow)
+    let frames = try XCTUnwrap(logs[1] as? VitalEvent)
+    XCTAssertEqual(frames.name, .frames)
+    XCTAssertEqual(frames.value, 1800)
+    XCTAssertEqual(frames.slow, 30)
+    XCTAssertEqual(frames.frozen, 2)
+  }
+
   func testCloudAppenderDropsLogsWhilePaused() {
     let cloudAppender = SBCloudAppender(name: "cloud", config: ["maxTime": 3600, "flushSeverity": "Warning"])
     try? FileManager.default.removeItem(at: cloudAppender.fileURL)

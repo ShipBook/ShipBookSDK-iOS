@@ -240,6 +240,47 @@ class CodableTests: XCTestCase {
 
   }
 
+  func testVitalEvent() throws {
+    let start = VitalEvent(name: .coldStart, value: 812.5)
+    let startJson = try JSONSerialization.jsonObject(with: JSONEncoder().encode(start)) as! [String: Any]
+    XCTAssertEqual(startJson["type"] as? String, "vitalEvent")
+    XCTAssertEqual(startJson["name"] as? String, "coldStart")
+    XCTAssertEqual(startJson["value"] as? Double, 812.5)
+    XCTAssertNil(startJson["slow"])
+    XCTAssertNil(startJson["frozen"])
+    XCTAssertEqual(startJson["orderId"] as? Int, start.orderId)
+    XCTAssertEqual(startJson["time"] as? String, start.time.toISO8601Format())
+    XCTAssertNotNil(startJson["threadInfo"])
+
+    let frames = VitalEvent(name: .frames, value: 1800, slow: 30, frozen: 2)
+    let framesData = try JSONEncoder().encode(frames)
+    let framesString = String(data: framesData, encoding: .utf8)!
+    XCTAssertTrue(framesString.contains(#""name":"frames""#), framesString)
+    XCTAssertTrue(framesString.contains(#""value":1800"#), framesString)
+    XCTAssertFalse(framesString.contains("1800."), framesString)
+    XCTAssertTrue(framesString.contains(#""slow":30"#), framesString)
+    XCTAssertTrue(framesString.contains(#""frozen":2"#), framesString)
+
+    let decoded = try JSONDecoder().decode(VitalEvent.self, from: framesData)
+    XCTAssertEqual(decoded, frames)
+    XCTAssertEqual(decoded.name, .frames)
+    XCTAssertEqual(decoded.value, 1800)
+    XCTAssertEqual(decoded.slow, 30)
+    XCTAssertEqual(decoded.frozen, 2)
+    XCTAssertEqual(decoded.orderId, frames.orderId)
+  }
+
+  func testConfigResponseMonitoring() throws {
+    func chosen(_ config: String) throws -> Bool? {
+      return try JSONDecoder().decode(ConfigResponse.self, from: Data(config.utf8)).monitoring?.chosen
+    }
+
+    XCTAssertEqual(try chosen(#"{"appenders":[],"loggers":[],"events":{"screen":"on","later":"closed"},"monitoring":{"chosen":true,"rate":0.25,"later":{"a":1}},"later":[1]}"#), true)
+    XCTAssertEqual(try chosen(#"{"appenders":[],"loggers":[],"monitoring":{"chosen":false}}"#), false)
+    XCTAssertNil(try chosen(#"{"appenders":[],"loggers":[]}"#))
+    XCTAssertNil(try chosen(#"{"appenders":[],"loggers":[],"monitoring":{}}"#))
+  }
+
   func testLoginResponseSessionLink() throws {
     let loginString = """
     {

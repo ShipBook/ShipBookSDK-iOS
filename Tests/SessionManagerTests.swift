@@ -109,6 +109,41 @@ class SessionManagerTests: XCTestCase {
     XCTAssertEqual(Set(LogManager.shared.appenders.keys), ["cachedConsole"])
   }
 
+  func testASavedMonitoringAnswerIsUsedAtTheNextStart() {
+    defer { VitalManager.shared.chosen = nil }
+    StubURLProtocol.respond = { _ in StubURLProtocol.Response(status: 401) }
+    for chosen in [true, false] {
+      StorageManager.shared.set(Data(#"{"appenders":[],"loggers":[],"exceptionReportDisabled":true,"eventLoggingDisabled":true,"monitoring":{"chosen":\#(chosen),"rate":0.25}}"#.utf8), forKey: "config")
+      session.appId = nil
+
+      SessionManager.shared.login(appId: "appId", appKey: "appKey", completion: nil)
+
+      XCTAssertTrue(waitUntil { VitalManager.shared.chosen == chosen }, "\(chosen)")
+      XCTAssertTrue(loginFinished())
+    }
+
+    StorageManager.shared.set(Data(SessionManagerTests.quietConfig.utf8), forKey: "config")
+    session.appId = nil
+    SessionManager.shared.login(appId: "appId", appKey: "appKey", completion: nil)
+    XCTAssertTrue(waitUntil { VitalManager.shared.chosen == nil }, "a config without monitoring is no answer")
+  }
+
+  func testTheMonitoringAnswerOfALoginIsAppliedAndSavedWithTheConfig() throws {
+    try XCTSkipUnless(Reachability.isConnectedToNetwork(), "loginSdk is only sent on a reachable network")
+    defer { VitalManager.shared.chosen = nil }
+    let config = #"{"appenders":[],"loggers":[],"exceptionReportDisabled":true,"eventLoggingDisabled":true,"monitoring":{"chosen":true,"rate":0.25}}"#
+    StubURLProtocol.respond = { _ in
+      StubURLProtocol.Response(body: Data(#"{"token":"token-1","sessionUrl":"\#(self.sessionUrl)","config":\#(config)}"#.utf8))
+    }
+
+    ShipBook.start(appId: appId, appKey: appKey)
+
+    XCTAssertTrue(waitUntil { VitalManager.shared.chosen == true })
+    XCTAssertTrue(loginFinished())
+    let saved = try XCTUnwrap(StorageManager.shared.data(forKey: "config"))
+    XCTAssertEqual(try JSONDecoder().decode(ConfigResponse.self, from: saved).monitoring?.chosen, true)
+  }
+
   func testStartStaysPausedOnAStoredPause() throws {
     let until = Date().addingTimeInterval(600)
     storePause(appId: appId, sdkVersion: shipBookSDKVersion, until: until)
