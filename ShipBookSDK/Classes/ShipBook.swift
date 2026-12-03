@@ -147,6 +147,7 @@ public class ShipBook: NSObject {
     - Parameter name: The name of the new screen.
   */
   @objc static public func screen(name: String) {
+    VitalManager.shared.sendFrames()
     let event = ScreenEvent(name: name)
     LogManager.shared.push(log: event)
   }

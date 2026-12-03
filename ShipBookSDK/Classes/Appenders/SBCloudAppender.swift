@@ -333,6 +333,7 @@ class SBCloudAppender: BaseAppender{
     let screenEventName = String(describing: ScreenEvent.self)
     let vcEventName = String(describing: ViewControllerEvent.self)
     let appStateEventName = String(describing: AppEvent.self)
+    let vitalEventName = String(describing: VitalEvent.self)
     let loginName = String(describing: Login.self)
     let userName = String(describing: User.self)
     var sessionLogData : SessionLogData? = nil
@@ -372,6 +373,9 @@ class SBCloudAppender: BaseAppender{
         case appStateEventName:
           let appStateEvent = try classJson.decode(json: AppEvent.self)
           sessionLogData?.logs.append(appStateEvent)
+        case vitalEventName:
+          let vitalEvent = try classJson.decode(json: VitalEvent.self)
+          sessionLogData?.logs.append(vitalEvent)
         case userName:
           let user = try classJson.decode(json: User.self)
           sessionLogData?.user = user
