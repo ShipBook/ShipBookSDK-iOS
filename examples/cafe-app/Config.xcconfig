@@ -1,0 +1,3 @@
+SHIPBOOK_APP_ID = 
+SHIPBOOK_APP_KEY = 
+#include? "Secrets.xcconfig"
